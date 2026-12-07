@@ -28,7 +28,7 @@ In every mode:
 2. **Decided → written to the source file right away.** "Update later" does not count.
 3. **Light start.** A project-level chat reads the map + index. A subproject chat reads its `00 MAIN` + files marked `start: yes`. Everything else is opened on demand, via the index. Limits: `00 MAIN` ≤ 10 KB, chat start ≤ 40 KB, any note > 30 KB gets split into "always read" and "read when needed" (don't rewrite the text — only move it, then check that no line was lost).
 4. **One chat, one task.** When a chat gets heavy — warn and close it (mode C). Short chats are normal; moving to a new chat costs seconds.
-5. **Every file is a line in the index; every chat is a line in the log.**
+5. **Every file is a line in the index; every chat is a line in the log.** The log answers "when and where was this decided", not "what is true now" (that lives in the source files), so it is never read at chat start. It keeps only the last ~30 days; older months move word for word to `Log/YYYY-MM.md` and are opened only on request. A decision that replaces an older one marks the old line `→ replaced DD.MM`.
 6. **Sources apart from conclusions.** PDFs and articles go to `Sources/`, with a "… — takeaways" note next to them.
 7. **Images in subfolders**, drafts in `_drafts/`, archives outside the project folder. Run Python as `python3 -B` (it doesn't create the `__pycache__` service folder).
 8. **Tool notes go stale.** Their header carries the tag `tool` and the line `status: verified YYYY-MM-DD`; before working in a tool, verify the note and rewrite what is outdated.
@@ -49,6 +49,7 @@ In every mode:
      00 Map.md
      00 Index.md
      00 Log.md
+     Log/                        ← monthly log archive, YYYY-MM.md (appears after the first month)
      00 Program.md               ← only if there is a stage plan
      Tools/                      ← notes on apps and models
      Lessons/                    ← theory, reference
@@ -93,7 +94,7 @@ A subproject is a big piece of work spanning many chats (a video, a website, a c
 3. Put each item in its place:
    - status, "now / next", open questions — the subproject's `00 MAIN`;
    - a decision that changes a rule, phrase or data — into the source file itself (Passport, Work rules, part file, program);
-   - **log**: one line at the top `DD.MM — what was decided or done → [[where it's written]]`;
+   - **log**: one line at the top `DD.MM — what was decided or done → [[where it's written]]`. If the decision replaces an earlier one, add `→ replaced DD.MM` (today's date) at the end of the old line, in `00 Log` or in the archive;
    - **index**: a file appeared, was renamed or deleted — fix its line;
    - chats of a separate branch write their summary only to their own folder.
 4. **Write right away, without asking,** everything the user already approved. Ask for a "yes" only for: deletion; a contradiction with what's already in the files; recording something the user did not explicitly approve. If everything was already written along the way — say so in one line.
@@ -108,8 +109,11 @@ A subproject is a big piece of work spanning many chats (a video, a website, a c
    python3 -B "Templates/Obsidian check/check.py" .
    ```
    No script — write it from the "Check script" section. It catches: broken links and images; files missing from the index and index lines pointing to deleted files; sizes and chat-start weight; outdated header dates; tool notes not verified for a long time; "update later" leftovers; a log that lags behind; junk.
-3. **Meaning — yourself.** Read the map, index, log, and `00 MAIN` of active subprojects. Check: the map doesn't retell status; the last 5 log lines are really reflected in the files they link to; open questions contain nothing already decided; no rule or phrase is written in two places in different ways; index lines correctly describe recently changed files. Open only files the script or the log points to; don't read the whole folder.
-4. **Fix right away** only technical things: an index line, a header date, a broken link with an obvious target, `__pycache__`. **Ask for a "yes"** for everything else (deletion, a contradiction in meaning, splitting a note, closing a question), one line per question. Don't touch anything inside `_to_delete/` — that's the owner's bin.
+3. **Meaning — yourself.** Read the map, index, log, and `00 MAIN` of active subprojects. Check: the map doesn't retell status; the last 5 log lines are really reflected in the files they link to; open questions contain nothing already decided; no rule or phrase is written in two places in different ways; index lines correctly describe recently changed files. Open only files the script or the log points to; don't read the whole folder, and don't open the log archive unless a question needs it.
+4. **Fix right away** only technical things: an index line, a header date, a broken link with an obvious target, `__pycache__`, moving old log lines to the archive.
+   **Header date is behind:** set `updated:` to the date of the file's last real change and **keep the file's modification time**, otherwise the header fix itself makes the file "changed today" and the next check complains again. In Python: `st = os.stat(p)` → write the file → `os.utime(p, (st.st_atime, st.st_mtime))`. Only for technical fixes (date, index line, link); if the content changes, set today's date and leave the time alone.
+   **Log entries older than 30 days:** move them word for word into `Log/YYYY-MM.md`, one file per month (create it with a header and a `# Log — <Month YYYY>` title; newest on top, as in the main log). Count the lines before and after: none may be lost or changed. Make sure `00 Index` has the line `` `Log/` — log archive by month, opened on request ``.
+   **Ask for a "yes"** for everything else (deletion, a contradiction in meaning, splitting a note, closing a question), one line per question. Don't touch anything inside `_to_delete/` — that's the owner's bin.
 5. Log line: `DD.MM — folder check: what was fixed → [[00 Index]]`.
 6. Reply: **Fixed myself** · **Needs your decision** · or one line "all good".
 
@@ -147,7 +151,8 @@ Only a link to the active subproject's "00 MAIN". Status is not retold here.
 ## Project
 - [[00 Map]] — goal, stages, tools. Read first.
 - [[00 Index]] — this file.
-- [[00 Log]] — what was decided and when.
+- [[00 Log]] — what was decided and when (last ~30 days).
+- `Log/` — log archive by month, opened on request.
 ## Tools · ## Lessons · ## Prompts · ## Sources · ## <Subproject> · ## Templates
 - [[Templates/Obsidian check/README|Obsidian check]] — folder check script.
 ```
@@ -157,7 +162,9 @@ Only a link to the active subproject's "00 MAIN". Status is not retold here.
 ```
 # 00 Log — what was decided and when
 ← [[00 Map]] · where each file is — [[00 Index]]
-**How to keep it.** One line per closed chat, newest on top: `DD.MM — what was decided or done → [[where it's written]]`. Details live in the source file. Longer than ≈60 lines — fold lines older than a month into one line per month.
+**How to keep it.** One line per closed chat, newest on top: `DD.MM — what was decided or done → [[where it's written]]`. Details live in the source file. What is true now lives in the source files, so this log is not read at chat start.
+**Replaced decisions.** When a decision replaces an older one, the old line gets `→ replaced DD.MM` at the end.
+**Archive.** Only the last ~30 days stay here. Older entries move word for word to `Log/YYYY-MM.md` (one file per month), opened only on request. The check script reminds when it's time.
 ## <Month YYYY>
 ```
 
@@ -191,8 +198,9 @@ Write verbatim to `Templates/Obsidian check/check.py`. If you improve the script
 # Run: python3 -B "Templates/Obsidian check/check.py" "<project folder>"
 # Works in any project with this structure: 00 Map / 00 Index / 00 Log in the root,
 # each subproject has its own "00 MAIN.md". Files read at every subproject chat start
-# are marked in their header with the line "start: yes".
-import os, re, sys, datetime as dt
+# are marked in their header with the line "start: yes". Old log entries live in Log/YYYY-MM.md.
+import os, re, sys, datetime as dt, unicodedata
+def NF(x): return unicodedata.normalize("NFC", x)  # macOS (Mac OS Extended) can store accented letters in file names decomposed (NFD)
 
 ROOT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ".")
 TODAY = dt.date.today()
@@ -201,6 +209,8 @@ MAIN_LIMIT = 10_000    # "00 MAIN.md"
 BIG = 30_000           # any note larger than this — consider splitting
 START_LIMIT = 40_000   # everything a chat reads at start
 STALE_DAYS = 30        # tool notes are verified monthly
+LOG_LIMIT = 8_000      # 00 Log.md — above this, archive old months
+LOG_DAYS = 30          # log entries older than this go to Log/YYYY-MM.md
 TAILS = ["update later", "TODO", "add later"]
 
 problems, notes = [], []
@@ -212,7 +222,7 @@ for r, ds, fs in os.walk(ROOT):
     ds[:] = [d for d in ds if d not in SKIP_DIRS and not d.startswith(".")]
     for f in fs:
         rel = os.path.relpath(os.path.join(r, f), ROOT)
-        allfiles.add(rel)
+        allfiles.add(NF(rel))
         if f.endswith(".md"): md.append(rel)
 base = set()
 for rel in allfiles:
@@ -228,10 +238,10 @@ def front(rel):
     return m.group(1) if m else ""
 def size(rel): return len(read(rel).encode())
 def resolve(t, src):
-    t = t.strip()
+    t = NF(t.strip())
     if not t: return True
     for c in (t, t + ".md"):
-        if c in allfiles or os.path.normpath(os.path.join(os.path.dirname(src), c)) in allfiles: return True
+        if c in allfiles or os.path.normpath(os.path.join(os.path.dirname(NF(src)), c)) in allfiles: return True
     return os.path.basename(t) in base
 
 # 1. Links and images
@@ -248,15 +258,15 @@ if "00 Index.md" not in allfiles:
     P("Index", "no 00 Index.md file")
 else:
     cat = read("00 Index.md")
-    folders = re.findall(r"`([^`]+/)`", cat)
+    folders = [NF(f) for f in re.findall(r"`([^`]+/)`", cat)]
     linked = set()
     for m in re.finditer(r"\[\[([^\]|#]+)", re.sub(r"`[^`\n]*`", "", cat)):
-        t = m.group(1).strip()
-        hits = [x for x in md if x == t + ".md" or x.endswith("/" + t + ".md") or os.path.basename(x) == t + ".md"]
+        t = NF(m.group(1).strip())
+        hits = [x for x in md if NF(x) == t + ".md" or NF(x).endswith("/" + t + ".md") or NF(os.path.basename(x)) == t + ".md"]
         if not hits: P("Index", f"line points to a missing file: [[{t}]]")
         linked.update(hits)
     for rel in md:
-        if rel not in linked and not any(rel.startswith(f) for f in folders):
+        if rel not in linked and not any(NF(rel).startswith(f) for f in folders):
             P("Index", f"file not in the index: {rel}")
 
 # 3. Sizes and chat-start weight
@@ -294,7 +304,7 @@ for rel in md:
 
 # 5. "Later" leftovers
 for rel in md:
-    if rel.startswith("Templates/Obsidian check/"): continue
+    if NF(rel).startswith("Templates/Obsidian check/"): continue
     low = read(rel).lower()
     for t in TAILS:
         if t.lower() in low: N("Leftovers", f"{rel}: '{t}'")
@@ -303,11 +313,15 @@ for rel in md:
 branches = [os.path.dirname(r) for r in md if re.search(r"^branch:\s*separate", front(r), re.M | re.I)]
 if "00 Log.md" in allfiles:
     j = read("00 Log.md")
-    if len(re.findall(r"^- ", j, re.M)) > 60: P("Log", "more than 60 lines — fold old ones by month")
-    dates = re.findall(r"^- (\d{1,2})\.(\d{2})", j, re.M)
+    def day(d, mth):
+        x = dt.date(TODAY.year, mth, d)
+        return x if x <= TODAY else dt.date(TODAY.year - 1, mth, d)
+    dates = [day(int(d), int(m)) for d, m in re.findall(r"^- (\d{1,2})\.(\d{2})", j, re.M)]
+    old = [x for x in dates if (TODAY - x).days > LOG_DAYS]
+    if size("00 Log.md") > LOG_LIMIT: P("Log", f"00 Log.md: {size('00 Log.md')//1000} KB, limit {LOG_LIMIT//1000} KB — move old months to Log/YYYY-MM.md")
+    if old: N("Log", f"{len(old)} entries older than {LOG_DAYS} days — move them word for word to Log/YYYY-MM.md")
     if dates:
-        d, mth = map(int, dates[0]); last = dt.date(TODAY.year, mth, d)
-        if last > TODAY: last = dt.date(TODAY.year - 1, mth, d)
+        last = dates[0]
         newer = [r for r in md if dt.date.fromtimestamp(os.path.getmtime(os.path.join(ROOT, r))) > last
                  and not any(b and r.startswith(b + "/") for b in branches)]
         if newer: N("Log", f"last line {last}; {len(newer)} files changed after it — was the summary written?")

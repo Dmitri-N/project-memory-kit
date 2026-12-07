@@ -31,12 +31,21 @@ Commands work in any language — the assistant replies in yours.
 
 - **00 Map** — goal, stages, tools. Read first.
 - **00 Index** — one line per note, so the assistant opens only what the task needs.
-- **00 Log** — one line per closed chat: what was decided and where it's written.
+- **00 Log** — one line per closed chat: what was decided and where it's written. Keeps the last ~30 days; older months go to `Log/YYYY-MM.md`.
 - **00 MAIN** (per subproject) — current status, next steps, open questions. Kept under 10 KB.
 - **02 Passport** (per subproject) — the reference sheet: style, characters and prompts for creative work, or whatever must stay consistent in your project.
 - **One truth, one place** — each fact lives in exactly one file; everything else links to it.
 
 A chat starts by reading under 40 KB. Everything else is opened on demand.
+
+### Why the log doesn't drown the model
+
+A decision log grows forever, so the kit never loads it at chat start. A new chat reads only the map and the index (or a subproject's `00 MAIN` plus notes marked `start: yes`). What is true *now* lives in those source notes; the log only answers *when and where* something was decided.
+
+To keep the log itself light:
+- the main log holds the last ~30 days; older entries move word for word to a monthly archive, `Log/YYYY-MM.md`, opened only on request;
+- when a decision replaces an older one, the old line gets `→ replaced DD.MM`, so it's clear which one is current;
+- the check script flags the log when it grows past 8 KB or has entries older than 30 days.
 
 ## Requirements
 
